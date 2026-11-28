@@ -89,6 +89,19 @@ export class PropertiesService {
     return present(property);
   }
 
+  async nextCode() {
+    const highest = await this.properties.highestNumericCode();
+    const code = `p${(BigInt(highest ?? "0") + 1n).toString()}`;
+    if (code.length > 50) {
+      throw new AppError(
+        "VALIDATION_ERROR",
+        "Property code limit reached",
+        400,
+      );
+    }
+    return { code };
+  }
+
   async list(agentId: string, input: ListPropertiesInput) {
     try {
       const { skip, take, page, pageSize } = toPagination(input);

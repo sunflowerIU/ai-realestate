@@ -60,6 +60,11 @@ export class PropertiesController {
     return this.properties.listArchived(auth.userId, input);
   }
 
+  @Get("next-code")
+  nextCode() {
+    return this.properties.nextCode();
+  }
+
   @Get(":id")
   get(
     @CurrentUser() auth: AuthenticatedUser,

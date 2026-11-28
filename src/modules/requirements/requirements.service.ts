@@ -1,6 +1,6 @@
 import { Injectable } from "@nestjs/common";
 import { AppError, NotFoundError } from "../../common/errors/app-error.js";
-import { toNpr, toSquareMillimeters } from "../../common/nepal/units.js";
+import { toNpr, toSquareMillimeters, type LandAreaUnit } from "../../common/nepal/units.js";
 import { paginate } from "../../common/pagination/pagination.js";
 import { toPagination } from "../../common/pagination/pagination.schema.js";
 import { Prisma } from "../../database/prisma-client.js";
@@ -23,6 +23,7 @@ function present(
     maxBudgetNpr: row.maxBudgetNpr?.toString() ?? null,
     minLandAreaSqMm: row.minLandAreaSqMm?.toString() ?? null,
     maxLandAreaSqMm: row.maxLandAreaSqMm?.toString() ?? null,
+    builtUpAreaSqMm: row.builtUpAreaSqMm?.toString() ?? null,
     minRoadAccessMeters: row.minRoadAccessMeters?.toString() ?? null,
   };
 }
@@ -33,6 +34,12 @@ function money(value: string | null | undefined) {
 
 function area(value: string | null | undefined) {
   return value == null ? null : toSquareMillimeters(value, "SQ_M");
+}
+
+function landArea(value: string | null | undefined, unit: LandAreaUnit | null | undefined) {
+  if (value == null) return null;
+  if (!unit) throw new RangeError("Land area unit is required for a land area value");
+  return toSquareMillimeters(value, unit);
 }
 
 function assertRanges(
@@ -67,8 +74,12 @@ export class RequirementsService {
     try {
       const minBudgetNpr = money(input.minBudgetNpr);
       const maxBudgetNpr = money(input.maxBudgetNpr);
-      const minLandAreaSqMm = area(input.minLandAreaSqM);
-      const maxLandAreaSqMm = area(input.maxLandAreaSqM);
+      const minLandAreaSqMm = input.minLandAreaValue !== undefined
+        ? landArea(input.minLandAreaValue, input.landAreaUnit)
+        : area(input.minLandAreaSqM);
+      const maxLandAreaSqMm = input.maxLandAreaValue !== undefined
+        ? landArea(input.maxLandAreaValue, input.landAreaUnit)
+        : area(input.maxLandAreaSqM);
       assertRanges(
         minBudgetNpr,
         maxBudgetNpr,
@@ -89,6 +100,11 @@ export class RequirementsService {
         maxBudgetNpr,
         minLandAreaSqMm,
         maxLandAreaSqMm,
+        landAreaUnit: input.landAreaUnit ?? null,
+        minLandAreaValue: input.minLandAreaValue ?? null,
+        maxLandAreaValue: input.maxLandAreaValue ?? null,
+        builtUpAreaSqMm: area(input.builtUpAreaSqM),
+        facing: input.facing ?? null,
         minBedrooms: input.minBedrooms ?? null,
         minRoadAccessMeters: input.minRoadAccessMeters ?? null,
         notes: input.notes ?? null,
@@ -135,14 +151,23 @@ export class RequirementsService {
         input.maxBudgetNpr !== undefined
           ? money(input.maxBudgetNpr)
           : existing.maxBudgetNpr;
-      const minLandAreaSqMm =
-        input.minLandAreaSqM !== undefined
+      const landAreaUnit = input.landAreaUnit === undefined ? existing.landAreaUnit : input.landAreaUnit;
+      const minLandAreaValue = input.minLandAreaValue === undefined ? existing.minLandAreaValue : input.minLandAreaValue;
+      const maxLandAreaValue = input.maxLandAreaValue === undefined ? existing.maxLandAreaValue : input.maxLandAreaValue;
+      const minLandAreaSqMm = input.minLandAreaValue !== undefined
+        ? landArea(minLandAreaValue, landAreaUnit)
+        : input.minLandAreaSqM !== undefined
           ? area(input.minLandAreaSqM)
-          : existing.minLandAreaSqMm;
-      const maxLandAreaSqMm =
-        input.maxLandAreaSqM !== undefined
+          : input.landAreaUnit !== undefined && minLandAreaValue != null
+            ? landArea(minLandAreaValue, landAreaUnit)
+            : existing.minLandAreaSqMm;
+      const maxLandAreaSqMm = input.maxLandAreaValue !== undefined
+        ? landArea(maxLandAreaValue, landAreaUnit)
+        : input.maxLandAreaSqM !== undefined
           ? area(input.maxLandAreaSqM)
-          : existing.maxLandAreaSqMm;
+          : input.landAreaUnit !== undefined && maxLandAreaValue != null
+            ? landArea(maxLandAreaValue, landAreaUnit)
+            : existing.maxLandAreaSqMm;
       assertRanges(
         minBudgetNpr,
         maxBudgetNpr,
@@ -167,8 +192,18 @@ export class RequirementsService {
           : {}),
         ...(input.minBudgetNpr !== undefined ? { minBudgetNpr } : {}),
         ...(input.maxBudgetNpr !== undefined ? { maxBudgetNpr } : {}),
-        ...(input.minLandAreaSqM !== undefined ? { minLandAreaSqMm } : {}),
-        ...(input.maxLandAreaSqM !== undefined ? { maxLandAreaSqMm } : {}),
+        ...(input.minLandAreaSqM !== undefined ? { minLandAreaSqMm, minLandAreaValue: null } : {}),
+        ...(input.maxLandAreaSqM !== undefined ? { maxLandAreaSqMm, maxLandAreaValue: null } : {}),
+        ...(input.minLandAreaValue !== undefined || input.landAreaUnit !== undefined ? { minLandAreaSqMm } : {}),
+        ...(input.maxLandAreaValue !== undefined || input.landAreaUnit !== undefined ? { maxLandAreaSqMm } : {}),
+        ...(input.landAreaUnit !== undefined ? { landAreaUnit } : {}),
+        ...(input.minLandAreaValue !== undefined ? { minLandAreaValue } : {}),
+        ...(input.maxLandAreaValue !== undefined ? { maxLandAreaValue } : {}),
+        ...(input.builtUpAreaSqM !== undefined ? { builtUpAreaSqMm: area(input.builtUpAreaSqM) } : {}),
+        ...(input.facing !== undefined ? { facing: input.facing } : {}),
+        ...(input.buyerName !== undefined ? { buyerName: input.buyerName } : {}),
+        ...(input.buyerEmail !== undefined ? { buyerEmail: input.buyerEmail } : {}),
+        ...(input.buyerPhoneNo !== undefined ? { buyerPhoneNo: input.buyerPhoneNo } : {}),
         ...(input.minBedrooms !== undefined
           ? { minBedrooms: input.minBedrooms }
           : {}),

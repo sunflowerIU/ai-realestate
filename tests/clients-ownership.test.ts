@@ -4,8 +4,9 @@ import { ClientsRepository } from "../src/modules/clients/clients.repository.js"
 import { ClientsService } from "../src/modules/clients/clients.service.js";
 import { createClientSchema, listClientsSchema } from "../src/modules/clients/clients.schema.js";
 import type { DatabaseService } from "../src/database/database.service.js";
+import { Prisma } from "../src/database/prisma-client.js";
 
-type Row = { id: string; agentId: string; name: string; status: "ACTIVE" | "INACTIVE" };
+type Row = { id: string; agentId: string; name: string; status: "ACTIVE" | "INACTIVE"; code?: string | null };
 
 function setup() {
   const rows: Row[] = [
@@ -63,6 +64,40 @@ test("agent cannot read, update, delete, or list another agent's client", async 
 test("creation rejects supplied ownership and uses authenticated agent", async () => {
   assert.equal(createClientSchema.safeParse({ name: "Ram", agentId: "agent-b" }).success, false);
   const { service, rows } = setup();
-  await service.create("agent-a", createClientSchema.parse({ name: "New" }));
+  await service.create("agent-a", createClientSchema.parse({ name: "New", code: "c1" }));
   assert.equal(rows.at(-1)?.agentId, "agent-a");
+  assert.equal(rows.at(-1)?.code, "c1");
+});
+
+test("next client code follows the highest existing numeric c code", async () => {
+  let highest: string | null = null;
+  const repository = {
+    highestNumericCode: async () => highest,
+  } as unknown as ClientsRepository;
+  const service = new ClientsService(repository);
+
+  assert.deepEqual(await service.nextCode(), { code: "c1" });
+  highest = "10";
+  assert.deepEqual(await service.nextCode(), { code: "c11" });
+  highest = "9".repeat(49);
+  await assert.rejects(service.nextCode(), { statusCode: 400 });
+});
+
+test("client code can be updated", async () => {
+  const { service, rows } = setup();
+  await service.update("agent-a", "owned-a", { code: "c2" });
+  assert.equal(rows[0]?.code, "c2");
+});
+
+test("duplicate client code returns a conflict", async () => {
+  const duplicate = new Prisma.PrismaClientKnownRequestError("Duplicate code", {
+    code: "P2002",
+    clientVersion: "7.10.0",
+  });
+  const repository = { create: async () => { throw duplicate; } } as unknown as ClientsRepository;
+  const service = new ClientsService(repository);
+  await assert.rejects(service.create("agent-a", createClientSchema.parse({ name: "New", code: "c1" })), {
+    statusCode: 409,
+    message: "Client code already exists",
+  });
 });

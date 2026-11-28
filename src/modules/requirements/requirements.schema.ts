@@ -12,6 +12,8 @@ import {
 const status = z.enum(["ACTIVE", "PAUSED", "CLOSED"]);
 const location = z.string().trim().min(1).max(100);
 const placeName = z.string().trim().min(1).max(100);
+const areaUnit = z.enum(["ROPANI", "AANA", "PAISA", "DAAM", "BIGHA", "KATTHA", "DHUR", "SQ_FT", "SQ_M"]);
+const facing = z.enum(["NORTH", "NORTH_EAST", "EAST", "SOUTH_EAST", "SOUTH", "SOUTH_WEST", "WEST", "NORTH_WEST"]);
 
 const preferredLocationSchema = z
   .object({
@@ -25,8 +27,8 @@ const preferredLocationSchema = z
 export const createRequirementSchema = z
   .object({
     clientId: uuidSchema.nullable().optional(),
-    buyerName: z.string().max(50).optional(),
-    buyerEmail: z.email(),
+    buyerName: z.string().trim().min(1).max(50).nullable().optional(),
+    buyerEmail: z.email().nullable().optional(),
     buyerPhoneNo: z.string().min(1).max(10, "Phone number must be 10 digits"),
     title: z.string().trim().min(1).max(200).nullable().optional(),
     transactionType: transactionTypeSchema,
@@ -36,6 +38,11 @@ export const createRequirementSchema = z
     maxBudgetNpr: wholeNprSchema.nullable().optional(),
     minLandAreaSqM: decimalSchema.nullable().optional(),
     maxLandAreaSqM: decimalSchema.nullable().optional(),
+    landAreaUnit: areaUnit.nullable().optional(),
+    minLandAreaValue: decimalSchema.nullable().optional(),
+    maxLandAreaValue: decimalSchema.nullable().optional(),
+    builtUpAreaSqM: decimalSchema.nullable().optional(),
+    facing: facing.nullable().optional(),
     minBedrooms: z.number().int().min(0).max(100).nullable().optional(),
     minRoadAccessMeters: metersSchema.nullable().optional(),
     notes: z.string().trim().max(5000).nullable().optional(),
@@ -63,6 +70,8 @@ export const listRequirementsSchema = paginationQuerySchema
     location: location.optional(),
     budgetAtLeastNpr: wholeNprSchema.optional(),
     budgetAtMostNpr: wholeNprSchema.optional(),
+    minLandAreaSqMm: wholeNprSchema.optional(),
+    maxLandAreaSqMm: wholeNprSchema.optional(),
     search: z.string().trim().min(1).max(100).optional(),
     searchBy: z.enum(["details", "location", "client"]).default("details"),
     sort: z.enum(["newest", "oldest"]).default("newest"),

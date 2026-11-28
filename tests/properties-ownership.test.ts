@@ -44,7 +44,7 @@ test("property creation rejects supplied agent and foreign owner", async () => {
   const repository = { create: async () => { created = true; } } as unknown as PropertiesRepository;
   const clients = { get: async () => { throw Object.assign(new Error("Client not found"), { statusCode: 404 }); } } as unknown as ClientsService;
   const service = new PropertiesService(repository, clients);
-  const input = createPropertySchema.parse({ title: "House", propertyType: "HOUSE", transactionType: "SALE", ownerClientId: "00000000-0000-4000-8000-000000000001" });
+  const input = createPropertySchema.parse({ title: "House", propertyType: "HOUSE", transactionType: "SALE", ownerClientId: "00000000-0000-4000-8000-000000000001", latitude: 27.7, longitude: 85.3 });
   await assert.rejects(service.create("agent-a", input), { statusCode: 404 });
   assert.equal(created, false);
 });
@@ -63,4 +63,18 @@ test("archived property list keeps search and pagination while forcing archived 
   assert.deepEqual(received, { agentId: "agent-a", status: "ARCHIVED", search: "house", skip: 3, take: 3 });
   assert.deepEqual(result.pagination, { page: 2, pageSize: 3, total: 7, totalPages: 3 });
   assert.equal(listArchivedPropertiesSchema.safeParse({ status: "ACTIVE" }).success, false);
+});
+
+test("next property code follows the highest existing numeric p code", async () => {
+  let highest: string | null = null;
+  const repository = {
+    highestNumericCode: async () => highest,
+  } as unknown as PropertiesRepository;
+  const service = new PropertiesService(repository, {} as ClientsService);
+
+  assert.deepEqual(await service.nextCode(), { code: "p1" });
+  highest = "10";
+  assert.deepEqual(await service.nextCode(), { code: "p11" });
+  highest = "9".repeat(49);
+  await assert.rejects(service.nextCode(), { statusCode: 400 });
 });
