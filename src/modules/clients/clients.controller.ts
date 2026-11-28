@@ -23,6 +23,11 @@ export class ClientsController {
     return this.clients.list(auth.userId, input);
   }
 
+  @Get("next-code")
+  nextCode() {
+    return this.clients.nextCode();
+  }
+
   @Get(":id")
   get(@CurrentUser() auth: AuthenticatedUser, @Param("id", new ZodValidationPipe(clientIdSchema)) id: string) {
     return this.clients.get(auth.userId, id);

@@ -41,6 +41,8 @@ model User {
 
   createdAt    DateTime   @default(now())
   updatedAt    DateTime   @updatedAt
+
+  imports ImportJob[]
 }
 
 model RefreshSession {
@@ -60,6 +62,8 @@ model RefreshSession {
 model Client {
   id      String @id @default(uuid()) @db.Uuid
   agentId String @db.Uuid
+
+  code String? @unique
 
   agent User @relation(fields: [agentId], references: [id], onDelete: Restrict)
 
@@ -81,6 +85,7 @@ model Client {
   updatedAt DateTime @updatedAt
 
   @@index([agentId])
+  @@index([code])
   @@index([agentId, status, createdAt])
   @@index([agentId, createdAt])
   @@unique([id, agentId])
@@ -102,6 +107,7 @@ enum PropertyType {
 enum TransactionType {
   SALE
   RENT
+  BUY
 }
 
 enum PropertyStatus {
@@ -145,11 +151,11 @@ model Property {
   owner Client? @relation("PropertyOwner", fields: [ownerClientId, agentId], references: [id, agentId], onDelete: Restrict)
   clientName String?
 
- latitude  Decimal? @db.Decimal(9, 6)
+  latitude  Decimal? @db.Decimal(9, 6)
   longitude Decimal? @db.Decimal(10, 6)
 
 
-  code String?
+  code String? @unique
   title String
   propertyType PropertyType
   transactionType TransactionType
@@ -175,8 +181,8 @@ model Property {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
-  @@unique([agentId, code])
   @@index([agentId, status, createdAt])
+  @@index([code])
   @@index([agentId, propertyType, transactionType])
   @@index([agentId, priceNpr])
   @@index([agentId, district, municipality])
@@ -212,6 +218,10 @@ model BuyerRequirement {
   clientId String? @db.Uuid
   client Client? @relation("RequirementClient", fields: [clientId, agentId], references: [id, agentId], onDelete: Restrict)
 
+
+  
+  
+
   buyerName String?
   buyerEmail String?
   buyerPhoneNo String
@@ -220,10 +230,17 @@ model BuyerRequirement {
   transactionType TransactionType
   propertyType PropertyType
   preferredLocations RequirementPreferredLocation[] 
+  
   minBudgetNpr BigInt?
   maxBudgetNpr BigInt?
   minLandAreaSqMm BigInt?
   maxLandAreaSqMm BigInt?
+  landAreaUnit LandAreaUnit?
+  minLandAreaValue String?
+  maxLandAreaValue String?
+  builtUpAreaSqMm BigInt?
+  facing Facing?
+
   minBedrooms Int?
   minRoadAccessMeters Decimal? @db.Decimal(8, 2)
   notes String?
@@ -457,4 +474,85 @@ model AiUsage {
   @@index([agentId, createdAt])
   @@index([operation, createdAt])
   @@index([provider, model, createdAt])
+}
+
+
+
+enum ImportType {
+  EXCEL
+}
+
+enum ImportJobStatus {
+  AWAITING_UPLOAD
+  UPLOADED
+  QUEUED
+  PROCESSING
+  REVIEW_REQUIRED
+  COMPLETED
+  FAILED
+  CANCELLED
+  EXPIRED
+}
+
+model ImportJob {
+  id      String @id @default(uuid()) @db.Uuid
+  agentId String @db.Uuid
+
+  sheets ImportSheet[]
+
+  agent User @relation(fields: [agentId],references: [id],onDelete: Restrict)
+
+  type   ImportType      @default(EXCEL)
+  status ImportJobStatus @default(AWAITING_UPLOAD)
+
+  objectKey        String @unique
+  originalFileName String
+  contentType      String
+
+  fileSizeBytes BigInt?
+
+  uploadedAt  DateTime?
+  startedAt   DateTime?
+  completedAt DateTime?
+
+  // Temporary upload should not live forever
+  expiresAt DateTime
+
+  errorCode    String?
+  errorMessage String?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([agentId, status, createdAt])
+  @@index([agentId, createdAt])
+  @@index([expiresAt])
+  @@unique([id, agentId])
+}
+
+model ImportSheet{
+  id String @id @default(uuid()) @db.Uuid()
+
+  importJobId String @db.Uuid
+  importJob ImportJob @relation(fields: [importJobId],references: [id],onDelete: Cascade)
+
+  sheetIndex Int
+  sheetName String
+
+  headerRowNumber Int?
+
+  //['Name',"Phone","District",...]
+  headers Json
+
+  //small sample only, never entire spreadsheet
+  sampleRows Json
+
+  totalRows Int
+  dataRows Int
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([importJobId, sheetIndex])
+  @@index([importJobId])
 }

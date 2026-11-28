@@ -94,6 +94,20 @@ export class RequirementsRepository {
           { minBudgetNpr: { lte: BigInt(input.budgetAtMostNpr) } },
         ],
       });
+    if (input.minLandAreaSqMm !== undefined)
+      conditions.push({
+        OR: [
+          { maxLandAreaSqMm: null },
+          { maxLandAreaSqMm: { gte: BigInt(input.minLandAreaSqMm) } },
+        ],
+      });
+    if (input.maxLandAreaSqMm !== undefined)
+      conditions.push({
+        OR: [
+          { minLandAreaSqMm: null },
+          { minLandAreaSqMm: { lte: BigInt(input.maxLandAreaSqMm) } },
+        ],
+      });
     const where: Prisma.BuyerRequirementWhereInput = {
       agentId,
       ...(input.clientId ? { clientId: input.clientId } : {}),

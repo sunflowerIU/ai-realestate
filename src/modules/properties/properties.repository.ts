@@ -19,6 +19,15 @@ export class PropertiesRepository {
     return this.db.property.findFirst({ where: { id, agentId } });
   }
 
+  async highestNumericCode(): Promise<string | null> {
+    const rows = await this.db.queryRaw<Array<{ maxNumber: string | null }>>`
+      SELECT MAX(SUBSTRING("code" FROM 2)::numeric)::text AS "maxNumber"
+      FROM "Property"
+      WHERE "code" ~ '^p[0-9]+$'
+    `;
+    return rows[0]?.maxNumber ?? null;
+  }
+
   update(
     agentId: string,
     id: string,

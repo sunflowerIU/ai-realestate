@@ -12,3 +12,4 @@ logs/
 Thumbs.db
 .idea/
 .vscode/
+.pnpm-store

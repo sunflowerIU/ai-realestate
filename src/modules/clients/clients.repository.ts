@@ -10,6 +10,7 @@ export class ClientsRepository {
   create(agentId: string, input: CreateClientInput) {
     return this.db.client.create({ data: {
       agentId,
+      code: input.code ?? null,
       name: input.name,
       phone: input.phone ?? null,
       alternatePhone: input.alternatePhone ?? null,
@@ -23,6 +24,15 @@ export class ClientsRepository {
 
   findOne(agentId: string, id: string) {
     return this.db.client.findFirst({ where: { id, agentId } });
+  }
+
+  async highestNumericCode(): Promise<string | null> {
+    const rows = await this.db.queryRaw<Array<{ maxNumber: string | null }>>`
+      SELECT MAX(SUBSTRING("code" FROM 2)::numeric)::text AS "maxNumber"
+      FROM "Client"
+      WHERE "code" ~ '^c[0-9]+$'
+    `;
+    return rows[0]?.maxNumber ?? null;
   }
 
   list(agentId: string, input: ListClientsInput, skip: number, take: number) {
@@ -49,6 +59,7 @@ export class ClientsRepository {
 
   update(agentId: string, id: string, input: UpdateClientInput) {
     const data: Prisma.ClientUpdateManyMutationInput = {
+      ...(input.code !== undefined ? { code: input.code } : {}),
       ...(input.name !== undefined ? { name: input.name } : {}),
       ...(input.phone !== undefined ? { phone: input.phone } : {}),
       ...(input.alternatePhone !== undefined ? { alternatePhone: input.alternatePhone } : {}),

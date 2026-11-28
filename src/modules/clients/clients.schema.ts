@@ -7,6 +7,7 @@ const optionalText = (max: number) => z.string().trim().max(max).nullable().opti
 export const clientIdSchema = uuidSchema;
 
 export const createClientSchema = z.object({
+  code: optionalText(50),
   name: z.string().trim().min(1).max(150),
   phone: optionalText(40),
   alternatePhone: optionalText(40),

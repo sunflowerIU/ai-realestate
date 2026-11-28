@@ -81,12 +81,14 @@ export const createPropertySchema = z
     latitude: z
       .number()
       .min(-90, { message: "Latitude must be between -90 and 90 degrees" })
-      .max(90, { message: "Latitude must be between -90 and 90 degrees" }),
+      .max(90, { message: "Latitude must be between -90 and 90 degrees" })
+      .optional(),
 
     longitude: z
       .number()
       .min(-180, { message: "Longitude must be between -180 and 180 degrees" })
-      .max(180, { message: "Longitude must be between -180 and 180 degrees" }),
+      .max(180, { message: "Longitude must be between -180 and 180 degrees" })
+      .optional(),
   })
   .strict()
   .superRefine((data, ctx) => {

@@ -44,10 +44,24 @@ export class DatabaseService implements OnApplicationShutdown {
   get deal(): PrismaClient["deal"] {
     return this.prisma.deal;
   }
+
+  ///ai
   get aiUsage(): PrismaClient["aiUsage"] {
     return this.prisma.aiUsage;
   }
+  get creditWallet(): PrismaClient["creditWallet"] {
+    return this.prisma.creditWallet;
+  }
+  get creditReservation(): PrismaClient["creditReservation"] {
+    return this.prisma.creditReservation;
+  }
 
+  //excel
+  get importJob(): PrismaClient["importJob"] {
+    return this.prisma.importJob;
+  }
+
+  ///other stuffs
   get transaction(): PrismaClient["$transaction"] {
     return this.prisma.$transaction.bind(this.prisma);
   }
