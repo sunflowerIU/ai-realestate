@@ -11,12 +11,15 @@ import {
 } from "./excel-import.constants.js";
 import { AppError } from "../../../common/errors/app-error.js";
 import { ErrorCode } from "../../../common/errors/error-code.js";
+import { ExcelImportQueueService } from "../../jobs/excel-import-queue.service.js";
+import type { WorkbookInspection } from "./types/workbook-inspection.js";
 
 @Injectable()
 export class ExcelImportService {
   constructor(
     private readonly db: DatabaseService,
     private readonly storage: ObjectStorageService,
+    private readonly queue: ExcelImportQueueService,
   ) {}
 
   //
@@ -126,12 +129,59 @@ export class ExcelImportService {
       },
     });
 
+    //now put that job in queue
+    await this.queue.enqueue({
+      importJobId: updated.id,
+      agentId: updated.agentId,
+    });
+
+    //now mark that job as queued
+    await this.db.importJob.update({
+      where: {
+        id: updated.id,
+      },
+      data: {
+        status: "QUEUED",
+      },
+    });
+
     return {
       id: updated.id,
-      status: updated.status,
+      status: "QUEUED",
       fileSizeBytes: updated.fileSizeBytes?.toString(),
     };
   }
 
   //
+  async saveInspection(importJobId: string, inspection: WorkbookInspection) {
+    await this.db.transaction(async (tx) => {
+      await tx.importSheet.deleteMany({
+        where: {
+          importJobId,
+        },
+      });
+
+      for (const sheet of inspection.sheets) {
+        await tx.importSheet.create({
+          data: {
+            importJobId,
+
+            sheetIndex: sheet.sheetIndex,
+
+            sheetName: sheet.sheetName,
+
+            headerRowNumber: sheet.headerRowNumber,
+
+            headers: sheet.headers,
+
+            sampleRows: sheet.sampleRows,
+
+            totalRows: sheet.totalRows,
+
+            dataRows: sheet.dataRows,
+          },
+        });
+      }
+    });
+  }
 }

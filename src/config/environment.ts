@@ -31,6 +31,10 @@ const environmentSchema = z.object({
   STORAGE_SECRET_KEY: z.string().min(1),
 
   STORAGE_BUCKET: z.string().min(3),
+
+  // redis
+  REDIS_HOST: z.string().min(1),
+  REDIS_PORT: z.coerce.number().int().positive().default(639),
 });
 
 export type Environment = z.infer<typeof environmentSchema>;

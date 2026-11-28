@@ -151,7 +151,7 @@ model Property {
   longitude Decimal? @db.Decimal(10, 6)
 
 
-  code String?
+  code String? @unique
   title String
   propertyType PropertyType
   transactionType TransactionType
@@ -177,8 +177,8 @@ model Property {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
-  @@unique([agentId, code])
   @@index([agentId, status, createdAt])
+  @@index([code])
   @@index([agentId, propertyType, transactionType])
   @@index([agentId, priceNpr])
   @@index([agentId, district, municipality])
@@ -483,6 +483,8 @@ model ImportJob {
   id      String @id @default(uuid()) @db.Uuid
   agentId String @db.Uuid
 
+  sheets ImportSheet[]
+
   agent User @relation(fields: [agentId],references: [id],onDelete: Restrict)
 
   type   ImportType      @default(EXCEL)
@@ -511,4 +513,31 @@ model ImportJob {
   @@index([agentId, createdAt])
   @@index([expiresAt])
   @@unique([id, agentId])
+}
+
+model ImportSheet{
+  id String @id @default(uuid()) @db.Uuid()
+
+  importJobId String @db.Uuid
+  importJob ImportJob @relation(fields: [importJobId],references: [id],onDelete: Cascade)
+
+  sheetIndex Int
+  sheetName String
+
+  headerRowNumber Int?
+
+  //['Name',"Phone","District",...]
+  headers Json
+
+  //small sample only, never entire spreadsheet
+  sampleRows Json
+
+  totalRows Int
+  dataRows Int
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([importJobId, sheetIndex])
+  @@index([importJobId])
 }

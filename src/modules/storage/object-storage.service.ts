@@ -1,4 +1,4 @@
-import { Injectable, type OnModuleInit } from "@nestjs/common";
+import { Inject, Injectable, type OnModuleInit } from "@nestjs/common";
 import {
   CreateBucketCommand,
   DeleteObjectCommand,
@@ -9,7 +9,8 @@ import {
   S3Client,
 } from "@aws-sdk/client-s3";
 import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
-import type { ConfigService } from "@nestjs/config";
+import { ConfigService } from "@nestjs/config";
+import { Readable } from "node:stream";
 
 //headBucketCommand=check if bucket exists
 //headObjectCommand=check if object exists
@@ -23,7 +24,7 @@ export class ObjectStorageService implements OnModuleInit {
   private readonly client: S3Client;
   private readonly bucket: string;
 
-  constructor(private readonly config: ConfigService) {
+  constructor(@Inject(ConfigService) private readonly config: ConfigService) {
     this.bucket = this.config.getOrThrow<string>("STORAGE_BUCKET");
 
     this.client = new S3Client({
@@ -122,6 +123,25 @@ export class ObjectStorageService implements OnModuleInit {
   async deleteObject(objectKey: string): Promise<void> {
     await this.client.send(
       new DeleteObjectCommand({ Bucket: this.bucket, Key: objectKey }),
+    );
+  }
+
+  //
+  async getObjectStream(objectKey: string): Promise<Readable> {
+    const response = await this.client.send(
+      new GetObjectCommand({ Bucket: this.bucket, Key: objectKey }),
+    );
+
+    if (!response.Body) {
+      throw new Error(`Storage object has no body: ${objectKey}`);
+    }
+
+    if (response.Body instanceof Readable) {
+      return response.Body;
+    }
+
+    throw new Error(
+      "Storage provider did not rreturn a Node.js readable stream.",
     );
   }
 }
