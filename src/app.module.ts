@@ -18,7 +18,7 @@ import { ActivitiesModule } from "./modules/activities/activities.module.js";
 import { VisitsModule } from "./modules/visits/visits.module.js";
 import { DealsModule } from "./modules/deals/deals.module.js";
 import { AiModule } from "./modules/ai/ai.module.js";
-import { ImportsModule } from "./modules/imports/excel/excel-import.module.js";
+// import { ImportsModule } from "./modules/imports/excel/excel-import.module.js";
 
 @Module({
   imports: [
@@ -45,7 +45,7 @@ import { ImportsModule } from "./modules/imports/excel/excel-import.module.js";
     VisitsModule,
     DealsModule,
     AiModule,
-    ImportsModule,
+    // ImportsModule,
   ],
   providers: [{ provide: APP_FILTER, useClass: GlobalExceptionFilter }],
 })
