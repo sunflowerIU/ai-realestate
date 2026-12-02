@@ -124,6 +124,12 @@ export class PropertiesService {
   async update(agentId: string, id: string, input: UpdatePropertyInput) {
     await this.checkOwner(agentId, input.ownerClientId);
     try {
+      const landArea =
+        input.landAreaValue !== undefined
+          ? input.landAreaValue === null
+            ? null
+            : { value: input.landAreaValue, unit: input.landAreaUnit! }
+          : input.landArea;
       const data: Prisma.PropertyUpdateManyMutationInput = {
         ...(input.code !== undefined ? { code: input.code } : {}),
         ...(input.title !== undefined ? { title: input.title } : {}),
@@ -146,13 +152,13 @@ export class PropertiesService {
         ...(input.priceNpr !== undefined
           ? { priceNpr: exactMoney(input.priceNpr) }
           : {}),
-        ...(input.landArea !== undefined
+        ...(landArea !== undefined
           ? {
-              landAreaSqMm: input.landArea
-                ? toSquareMillimeters(input.landArea.value, input.landArea.unit)
+              landAreaSqMm: landArea
+                ? toSquareMillimeters(landArea.value, landArea.unit)
                 : null,
-              landAreaValue: input.landArea?.value ?? null,
-              landAreaUnit: input.landArea?.unit ?? null,
+              landAreaValue: landArea?.value ?? null,
+              landAreaUnit: landArea?.unit ?? null,
             }
           : {}),
         ...(input.builtUpAreaSqM !== undefined

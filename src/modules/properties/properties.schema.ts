@@ -106,6 +106,31 @@ export const createPropertySchema = z
 
 export const updatePropertySchema = createPropertySchema
   .partial()
+  .safeExtend({
+    landAreaValue: decimal.nullable().optional(),
+    landAreaUnit: areaUnit.nullable().optional(),
+  })
+  .superRefine((input, ctx) => {
+    const hasValue = input.landAreaValue !== undefined;
+    const hasUnit = input.landAreaUnit !== undefined;
+    if (
+      hasValue !== hasUnit ||
+      (hasValue && (input.landAreaValue === null) !== (input.landAreaUnit === null))
+    ) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["landAreaValue"],
+        message: "Land area value and unit must be supplied together",
+      });
+    }
+    if (hasValue && input.landArea !== undefined) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["landArea"],
+        message: "Use either landArea or landAreaValue and landAreaUnit",
+      });
+    }
+  })
   .refine(
     (input) => Object.keys(input).length > 0,
     "At least one field is required",

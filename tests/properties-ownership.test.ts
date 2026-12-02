@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { PropertiesRepository } from "../src/modules/properties/properties.repository.js";
 import { PropertiesService } from "../src/modules/properties/properties.service.js";
-import { createPropertySchema, listArchivedPropertiesSchema, listPropertiesSchema } from "../src/modules/properties/properties.schema.js";
+import { createPropertySchema, listArchivedPropertiesSchema, listPropertiesSchema, updatePropertySchema } from "../src/modules/properties/properties.schema.js";
 import type { DatabaseService } from "../src/database/database.service.js";
 import type { ClientsService } from "../src/modules/clients/clients.service.js";
 
@@ -47,6 +47,32 @@ test("property creation rejects supplied agent and foreign owner", async () => {
   const input = createPropertySchema.parse({ title: "House", propertyType: "HOUSE", transactionType: "SALE", ownerClientId: "00000000-0000-4000-8000-000000000001", latitude: 27.7, longitude: 85.3 });
   await assert.rejects(service.create("agent-a", input), { statusCode: 404 });
   assert.equal(created, false);
+});
+
+test("property updates accept flat land area fields and keep the stored area in sync", async () => {
+  const updates: Record<string, unknown>[] = [];
+  const repository = {
+    update: async (_agentId: string, _id: string, data: Record<string, unknown>) => {
+      updates.push(data);
+      return { count: 1 };
+    },
+    findOne: async () => ({}),
+  } as unknown as PropertiesRepository;
+  const service = new PropertiesService(repository, {} as ClientsService);
+
+  await service.update("agent-a", "property-a", updatePropertySchema.parse({ landAreaValue: "2", landAreaUnit: "AANA" }));
+  assert.equal(updates[0]?.landAreaValue, "2");
+  assert.equal(updates[0]?.landAreaUnit, "AANA");
+  assert.equal(updates[0]?.landAreaSqMm, 63_592_131n);
+
+  await service.update("agent-a", "property-a", updatePropertySchema.parse({ landAreaValue: null, landAreaUnit: null }));
+  assert.equal(updates[1]?.landAreaSqMm, null);
+  assert.equal(updates[1]?.landAreaValue, null);
+  assert.equal(updates[1]?.landAreaUnit, null);
+
+  assert.equal(updatePropertySchema.safeParse({ landAreaValue: "2" }).success, false);
+  assert.equal(updatePropertySchema.safeParse({ landAreaValue: "2", landAreaUnit: null }).success, false);
+  assert.equal(updatePropertySchema.safeParse({ landArea: { value: "2", unit: "AANA" } }).success, true);
 });
 
 test("archived property list keeps search and pagination while forcing archived status", async () => {
