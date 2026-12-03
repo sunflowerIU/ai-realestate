@@ -32,6 +32,10 @@ const environmentSchema = z.object({
 
   STORAGE_BUCKET: z.string().min(3),
 
+  IMAGEKIT_PRIVATE_KEY: z.string().min(1),
+  IMAGEKIT_PUBLIC_KEY: z.string().min(1),
+  IMAGEKIT_URL_ENDPOINT: z.url(),
+
   // redis
   REDIS_HOST: z.string().min(1),
   REDIS_PORT: z.coerce.number().int().positive().default(639),

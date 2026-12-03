@@ -31,6 +31,7 @@ model User {
 
   clients Client[]
   properties Property[]
+  tenantWebsite TenantWebsite?
   requirements BuyerRequirement[]
   activities Activity[]
   visits Visit[]
@@ -120,6 +121,11 @@ enum PropertyStatus {
   ARCHIVED
 }
 
+enum PropertyPublishStatus {
+  PUBLISHED
+  UNPUBLISHED
+}
+
 enum LandAreaUnit {
   ROPANI
   AANA
@@ -160,6 +166,7 @@ model Property {
   propertyType PropertyType
   transactionType TransactionType
   status PropertyStatus @default(ACTIVE)
+  publishStatus PropertyPublishStatus @default(UNPUBLISHED)
   province String?
   district String?
   municipality String?
@@ -175,6 +182,7 @@ model Property {
   facing Facing?
   description String?
   remarks String?
+  images PropertyImage[]
   activities Activity[] @relation("ActivityProperty")
   visits Visit[] @relation("VisitProperty")
   deals Deal[] @relation("DealProperty")
@@ -182,12 +190,54 @@ model Property {
   updatedAt DateTime @updatedAt
 
   @@index([agentId, status, createdAt])
+  @@index([agentId, publishStatus])
   @@index([code])
   @@index([agentId, propertyType, transactionType])
   @@index([agentId, priceNpr])
   @@index([agentId, district, municipality])
   @@index([agentId, ownerClientId])
   @@unique([id, agentId])
+}
+
+model PropertyImage {
+  id String @id @default(uuid()) @db.Uuid
+  propertyId String @db.Uuid
+  property Property @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+
+  // Store the uploaded object's key; resolve its public or signed URL when serving it.
+  objectKey String @unique
+  contentType String
+  fileSizeBytes BigInt?
+
+  // Positions 1-5 limit each property to five images and control gallery order.
+  position Int
+  isCover Boolean @default(false)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([propertyId, position])
+  @@index([propertyId, isCover])
+}
+
+model TenantWebsite {
+  id String @id @default(uuid()) @db.Uuid
+  tenantId String @unique @db.Uuid
+  tenant User @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  domain String? @unique
+  subdomain String? @unique
+  // A changed custom domain cannot serve content until its DNS proof is checked.
+  domainVerificationToken String?
+  domainVerifiedAt DateTime?
+
+  isEnabled Boolean @default(true)
+  siteName String?
+  logoUrl String?
+  primaryColor String?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 }
 
 enum RequirementStatus {

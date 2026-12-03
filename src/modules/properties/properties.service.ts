@@ -53,10 +53,12 @@ export class PropertiesService {
         propertyType: input.propertyType,
         transactionType: input.transactionType,
         status: input.status ?? "ACTIVE",
+        publishStatus: input.publishStatus ?? "UNPUBLISHED",
         latitude: input.latitude ?? null,
         longitude: input.longitude ?? null,
         code: input.code ?? null,
         ownerClientId: input.ownerClientId ?? null,
+        clientName: input.clientName ?? null,
         province: input.province ?? null,
         district: input.district ?? null,
         municipality: input.municipality ?? null,
@@ -140,8 +142,14 @@ export class PropertiesService {
           ? { transactionType: input.transactionType }
           : {}),
         ...(input.status !== undefined ? { status: input.status } : {}),
+        ...(input.publishStatus !== undefined
+          ? { publishStatus: input.publishStatus }
+          : {}),
         ...(input.ownerClientId !== undefined
           ? { ownerClientId: input.ownerClientId }
+          : {}),
+        ...(input.clientName !== undefined
+          ? { clientName: input.clientName }
           : {}),
         ...(input.province !== undefined ? { province: input.province } : {}),
         ...(input.district !== undefined ? { district: input.district } : {}),
