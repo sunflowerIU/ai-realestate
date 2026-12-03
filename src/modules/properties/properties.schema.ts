@@ -25,6 +25,7 @@ const propertyStatus = z.enum([
   "WITHDRAWN",
   "ARCHIVED",
 ]);
+const propertyPublishStatus = z.enum(["PUBLISHED", "UNPUBLISHED"]);
 const facingTypes = z.enum([
   "NORTH",
   "NORTH_EAST",
@@ -63,6 +64,7 @@ export const createPropertySchema = z
     propertyType,
     transactionType,
     status: propertyStatus.optional(),
+    publishStatus: propertyPublishStatus.optional(),
     ownerClientId: uuidSchema.nullable().optional(),
     clientName: nullableText(50),
     province: nullableText(100),
@@ -143,6 +145,7 @@ export const listPropertiesSchema = paginationQuerySchema
     propertyType: propertyType.optional(),
     transactionType: transactionType.optional(),
     status: propertyStatus.optional(),
+    publishStatus: propertyPublishStatus.optional(),
     minPriceNpr: wholeNpr.optional(),
     maxPriceNpr: wholeNpr.optional(),
     minLandAreaSqM: decimal.optional(),

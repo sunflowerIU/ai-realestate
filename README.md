@@ -75,6 +75,27 @@ For HTTP isolation tests, use a dedicated migrated PostgreSQL database and set
 temporary agents and removes their records afterward. Do not point this test
 at the application database.
 
+## Property image uploads
+
+Set `IMAGEKIT_PRIVATE_KEY`, `IMAGEKIT_PUBLIC_KEY`, and
+`IMAGEKIT_URL_ENDPOINT` in `.env`. The private key stays on the API server.
+An authenticated agent can attach up to five images to a property they own:
+
+1. Call `POST /api/v1/properties/:propertyId/images/upload-auth`. The response
+   contains ImageKit's `uploadUrl`, `publicKey`, `token`, `expire`, `signature`,
+   and the required `folder` and `useUniqueFileName` upload options.
+2. Upload the image directly from the browser to `uploadUrl` as multipart form
+   data. Send the file as `file`, its name as `fileName`, and all the returned
+   authentication and upload options. Keep the `fileId` from ImageKit's response.
+3. Call `POST /api/v1/properties/:propertyId/images` with
+   `{ "fileId": "<ImageKit fileId>" }`. The API checks the file with ImageKit,
+   verifies its property folder and image type, then stores its actual file path
+   (including its file name), MIME type, and size. This call can be retried.
+
+`GET /api/v1/properties/:propertyId/images` lists the saved file names and CDN
+URLs in gallery order. The first image becomes the cover. All three endpoints
+require the agent's access token and ownership of the property.
+
 ## Remaining backend work
 
 The deterministic matching endpoint and the large Excel import pipeline are

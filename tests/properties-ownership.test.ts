@@ -49,6 +49,37 @@ test("property creation rejects supplied agent and foreign owner", async () => {
   assert.equal(created, false);
 });
 
+test("property client name persists on create and update and is returned by get", async () => {
+  const stored: { clientName: string | null } = { clientName: null };
+  const repository = {
+    create: async (data: { clientName: string | null }) => {
+      stored.clientName = data.clientName;
+      return { ...stored };
+    },
+    update: async (_agentId: string, _id: string, data: { clientName?: string | null }) => {
+      if (data.clientName !== undefined) stored.clientName = data.clientName;
+      return { count: 1 };
+    },
+    findOne: async () => ({ ...stored }),
+  } as unknown as PropertiesRepository;
+  const service = new PropertiesService(repository, {} as ClientsService);
+
+  const created = await service.create("agent-a", createPropertySchema.parse({
+    title: "House",
+    propertyType: "HOUSE",
+    transactionType: "SALE",
+    clientName: "First Client",
+  }));
+  assert.equal(created.clientName, "First Client");
+
+  const updated = await service.update("agent-a", "property-a", updatePropertySchema.parse({ clientName: "New Client" }));
+  assert.equal(updated.clientName, "New Client");
+  assert.equal((await service.get("agent-a", "property-a")).clientName, "New Client");
+
+  await service.update("agent-a", "property-a", updatePropertySchema.parse({ clientName: null }));
+  assert.equal((await service.get("agent-a", "property-a")).clientName, null);
+});
+
 test("property updates accept flat land area fields and keep the stored area in sync", async () => {
   const updates: Record<string, unknown>[] = [];
   const repository = {

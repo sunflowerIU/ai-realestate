@@ -13,11 +13,13 @@ import { UsersModule } from "./modules/users/users.module.js";
 import { AdminAgentsModule } from "./modules/admin/agents/admin-agents.module.js";
 import { ClientsModule } from "./modules/clients/clients.module.js";
 import { PropertiesModule } from "./modules/properties/properties.module.js";
+import { TenantWebsiteModule } from "./modules/tenant-websites/tenant-website.module.js";
 import { RequirementsModule } from "./modules/requirements/requirements.module.js";
 import { ActivitiesModule } from "./modules/activities/activities.module.js";
 import { VisitsModule } from "./modules/visits/visits.module.js";
 import { DealsModule } from "./modules/deals/deals.module.js";
 import { AiModule } from "./modules/ai/ai.module.js";
+import { ImageUploadModule } from "./modules/image-upload/image-upload.module.js";
 // import { ImportsModule } from "./modules/imports/excel/excel-import.module.js";
 
 @Module({
@@ -40,11 +42,13 @@ import { AiModule } from "./modules/ai/ai.module.js";
     AdminAgentsModule,
     ClientsModule,
     PropertiesModule,
+    TenantWebsiteModule,
     RequirementsModule,
     ActivitiesModule,
     VisitsModule,
     DealsModule,
     AiModule,
+    ImageUploadModule,
     // ImportsModule,
   ],
   providers: [{ provide: APP_FILTER, useClass: GlobalExceptionFilter }],

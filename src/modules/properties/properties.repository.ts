@@ -49,6 +49,7 @@ export class PropertiesRepository {
         ? { transactionType: input.transactionType }
         : {}),
       status: input.status ?? { not: "ARCHIVED" },
+      ...(input.publishStatus ? { publishStatus: input.publishStatus } : {}),
       ...(input.ownerClientId ? { ownerClientId: input.ownerClientId } : {}),
       ...(input.minBedrooms !== undefined
         ? { bedrooms: { gte: input.minBedrooms } }

@@ -29,6 +29,14 @@ export class DatabaseService implements OnApplicationShutdown {
     return this.prisma.property;
   }
 
+  get propertyImage(): PrismaClient["propertyImage"] {
+    return this.prisma.propertyImage;
+  }
+
+  get tenantWebsite(): PrismaClient["tenantWebsite"] {
+    return this.prisma.tenantWebsite;
+  }
+
   get buyerRequirement(): PrismaClient["buyerRequirement"] {
     return this.prisma.buyerRequirement;
   }
