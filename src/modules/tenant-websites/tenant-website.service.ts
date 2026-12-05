@@ -1,6 +1,8 @@
 import { randomBytes } from "node:crypto";
 import { resolveTxt } from "node:dns/promises";
 import { Injectable } from "@nestjs/common";
+import { ConfigService } from "@nestjs/config";
+import type { Environment } from "../../config/environment.js";
 import {
   AppError,
   ConflictError,
@@ -31,7 +33,25 @@ function websiteData(input: TenantWebsiteInput) {
 
 @Injectable()
 export class TenantWebsiteService {
-  constructor(private readonly websites: TenantWebsiteRepository) {}
+  constructor(
+    private readonly websites: TenantWebsiteRepository,
+    private readonly config: ConfigService<Environment, true>,
+  ) {}
+
+  private presentPublicProperty<T extends NonNullable<Awaited<ReturnType<TenantWebsiteRepository["getPublicProperty"]>>>>(property: T) {
+    const endpoint = this.config.get("IMAGEKIT_URL_ENDPOINT", { infer: true }).replace(/\/$/, "");
+    return {
+      ...property,
+      priceNpr: property.priceNpr?.toString() ?? null,
+      landAreaSqMm: property.landAreaSqMm?.toString() ?? null,
+      builtUpAreaSqMm: property.builtUpAreaSqMm?.toString() ?? null,
+      roadAccessMeters: property.roadAccessMeters?.toString() ?? null,
+      images: property.images.map(({ objectKey, ...image }) => ({
+        ...image,
+        url: `${endpoint}${objectKey.split("/").map(encodeURIComponent).join("/")}`,
+      })),
+    };
+  }
 
   private presentOwn(
     website: NonNullable<
@@ -153,20 +173,24 @@ export class TenantWebsiteService {
     const { skip, take, page, pageSize } = toPagination(input);
     const [items, total] = await this.websites.listPublicProperties(
       website.tenantId,
+      input,
       skip,
       take,
     );
     return paginate(
-      items.map((property) => ({
-        ...property,
-        priceNpr: property.priceNpr?.toString() ?? null,
-        builtUpAreaSqMm: property.builtUpAreaSqMm?.toString() ?? null,
-        roadAccessMeters: property.roadAccessMeters?.toString() ?? null,
-      })),
+      items.map((property) => this.presentPublicProperty(property)),
       page,
       pageSize,
       total,
     );
+  }
+
+  async getPublicProperty(input: PublicTenantWebsiteQuery, id: string) {
+    const website = await this.websites.findPublic(input);
+    if (!website) throw new NotFoundError("Website not found");
+    const property = await this.websites.getPublicProperty(website.tenantId, id);
+    if (!property) throw new NotFoundError("Property not found");
+    return this.presentPublicProperty(property);
   }
 
   private rethrowConflict(error: unknown): never {

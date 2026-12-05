@@ -14,6 +14,7 @@ import { AdminAgentsModule } from "./modules/admin/agents/admin-agents.module.js
 import { ClientsModule } from "./modules/clients/clients.module.js";
 import { PropertiesModule } from "./modules/properties/properties.module.js";
 import { TenantWebsiteModule } from "./modules/tenant-websites/tenant-website.module.js";
+import { InquiriesModule } from "./modules/inquiries/inquiries.module.js";
 import { RequirementsModule } from "./modules/requirements/requirements.module.js";
 import { ActivitiesModule } from "./modules/activities/activities.module.js";
 import { VisitsModule } from "./modules/visits/visits.module.js";
@@ -43,6 +44,7 @@ import { ImageUploadModule } from "./modules/image-upload/image-upload.module.js
     ClientsModule,
     PropertiesModule,
     TenantWebsiteModule,
+    InquiriesModule,
     RequirementsModule,
     ActivitiesModule,
     VisitsModule,

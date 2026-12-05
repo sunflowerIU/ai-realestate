@@ -31,11 +31,40 @@ export class ImageUploadController {
     return this.images.confirm(auth.userId, propertyId, input.fileId);
   }
 
+  @Post("cover")
+  replaceCover(
+    @CurrentUser() auth: AuthenticatedUser,
+    @Param("propertyId", new ZodValidationPipe(uuidSchema)) propertyId: string,
+    @Body(new ZodValidationPipe(confirmImageSchema)) input: ConfirmImageInput,
+  ) {
+    return this.images.replaceCover(auth.userId, propertyId, input.fileId);
+  }
+
   @Get()
   list(
     @CurrentUser() auth: AuthenticatedUser,
     @Param("propertyId", new ZodValidationPipe(uuidSchema)) propertyId: string,
   ) {
     return this.images.list(auth.userId, propertyId);
+  }
+}
+
+@Controller("tenant-website/logo")
+@UseGuards(RolesGuard)
+@Roles("AGENT")
+export class WebsiteLogoUploadController {
+  constructor(private readonly images: ImageUploadService) {}
+
+  @Post("upload-auth")
+  createUploadAuth(@CurrentUser() auth: AuthenticatedUser) {
+    return this.images.createLogoUploadAuth(auth.userId);
+  }
+
+  @Post()
+  confirm(
+    @CurrentUser() auth: AuthenticatedUser,
+    @Body(new ZodValidationPipe(confirmImageSchema)) input: ConfirmImageInput,
+  ) {
+    return this.images.confirmLogo(auth.userId, input.fileId);
   }
 }

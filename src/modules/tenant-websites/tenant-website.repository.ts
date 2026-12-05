@@ -1,7 +1,36 @@
 import { Injectable } from "@nestjs/common";
 import { DatabaseService } from "../../database/database.service.js";
 import type { Prisma } from "../../database/prisma-client.js";
-import type { PublicTenantWebsiteQuery } from "./tenant-website.schema.js";
+import { propertySearchOrderBy, propertySearchWhere } from "../properties/property-search.js";
+import type { PublicTenantPropertiesQuery, PublicTenantWebsiteQuery } from "./tenant-website.schema.js";
+
+const publicPropertySelect = {
+  id: true,
+  code: true,
+  title: true,
+  propertyType: true,
+  transactionType: true,
+  status: true,
+  province: true,
+  district: true,
+  municipality: true,
+  locality: true,
+  priceNpr: true,
+  landAreaValue: true,
+  landAreaUnit: true,
+  landAreaSqMm: true,
+  builtUpAreaSqMm: true,
+  bedrooms: true,
+  bathrooms: true,
+  roadAccessMeters: true,
+  facing: true,
+  description: true,
+  createdAt: true,
+  images: {
+    orderBy: { position: "asc" as const },
+    select: { objectKey: true, position: true, isCover: true },
+  },
+} satisfies Prisma.PropertySelect;
 
 @Injectable()
 export class TenantWebsiteRepository {
@@ -56,44 +85,34 @@ export class TenantWebsiteRepository {
     });
   }
 
-  listPublicProperties(tenantId: string, skip: number, take: number) {
+  listPublicProperties(tenantId: string, input: PublicTenantPropertiesQuery, skip: number, take: number) {
     const where: Prisma.PropertyWhereInput = {
+      ...propertySearchWhere(input),
       agentId: tenantId,
       publishStatus: "PUBLISHED",
-      status: { not: "ARCHIVED" },
+      status: input.status ?? { not: "ARCHIVED" },
     };
     return Promise.all([
       this.db.property.findMany({
         where,
-        select: {
-          id: true,
-          code: true,
-          title: true,
-          propertyType: true,
-          transactionType: true,
-          status: true,
-          province: true,
-          district: true,
-          municipality: true,
-          locality: true,
-          priceNpr: true,
-          landAreaValue: true,
-          landAreaUnit: true,
-          builtUpAreaSqMm: true,
-          bedrooms: true,
-          bathrooms: true,
-          roadAccessMeters: true,
-          facing: true,
-          description: true,
-          latitude: false,
-          longitude: false,
-          createdAt: true,
-        },
-        orderBy: [{ createdAt: "desc" }, { id: "asc" }],
+        select: publicPropertySelect,
+        orderBy: propertySearchOrderBy(input),
         skip,
         take,
       }),
       this.db.property.count({ where }),
     ]);
+  }
+
+  getPublicProperty(tenantId: string, id: string) {
+    return this.db.property.findFirst({
+      where: {
+        id,
+        agentId: tenantId,
+        publishStatus: "PUBLISHED",
+        status: { not: "ARCHIVED" },
+      },
+      select: publicPropertySelect,
+    });
   }
 }
