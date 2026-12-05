@@ -1,7 +1,7 @@
 import { Injectable } from "@nestjs/common";
-import { toSquareMillimeters } from "../../common/nepal/units.js";
 import { DatabaseService } from "../../database/database.service.js";
 import type { Prisma } from "../../database/prisma-client.js";
+import { propertySearchOrderBy, propertySearchWhere } from "./property-search.js";
 import type { ListPropertiesInput } from "./properties.schema.js";
 
 @Injectable()
@@ -43,86 +43,16 @@ export class PropertiesRepository {
     take: number,
   ) {
     const where: Prisma.PropertyWhereInput = {
+      ...propertySearchWhere(input),
       agentId,
-      ...(input.propertyType ? { propertyType: input.propertyType } : {}),
-      ...(input.transactionType
-        ? { transactionType: input.transactionType }
-        : {}),
       status: input.status ?? { not: "ARCHIVED" },
       ...(input.publishStatus ? { publishStatus: input.publishStatus } : {}),
       ...(input.ownerClientId ? { ownerClientId: input.ownerClientId } : {}),
-      ...(input.minBedrooms !== undefined
-        ? { bedrooms: { gte: input.minBedrooms } }
-        : {}),
-      ...(input.minRoadAccessMeters !== undefined
-        ? { roadAccessMeters: { gte: input.minRoadAccessMeters } }
-        : {}),
-      ...(input.minPriceNpr !== undefined || input.maxPriceNpr !== undefined
-        ? {
-            priceNpr: {
-              ...(input.minPriceNpr !== undefined
-                ? { gte: BigInt(input.minPriceNpr) }
-                : {}),
-              ...(input.maxPriceNpr !== undefined
-                ? { lte: BigInt(input.maxPriceNpr) }
-                : {}),
-            },
-          }
-        : {}),
-      ...(input.minLandAreaSqM !== undefined ||
-      input.maxLandAreaSqM !== undefined
-        ? {
-            landAreaSqMm: {
-              ...(input.minLandAreaSqM !== undefined
-                ? { gte: toSquareMillimeters(input.minLandAreaSqM, "SQ_M") }
-                : {}),
-              ...(input.maxLandAreaSqM !== undefined
-                ? { lte: toSquareMillimeters(input.maxLandAreaSqM, "SQ_M") }
-                : {}),
-            },
-          }
-        : {}),
-      ...(input.location
-        ? {
-            OR: [
-              { province: { contains: input.location, mode: "insensitive" } },
-              { district: { contains: input.location, mode: "insensitive" } },
-              {
-                municipality: { contains: input.location, mode: "insensitive" },
-              },
-              { locality: { contains: input.location, mode: "insensitive" } },
-            ],
-          }
-        : {}),
-      ...(input.search
-        ? {
-            AND: [
-              {
-                OR: [
-                  { code: { contains: input.search, mode: "insensitive" } },
-                  { title: { contains: input.search, mode: "insensitive" } },
-                  {
-                    description: {
-                      contains: input.search,
-                      mode: "insensitive",
-                    },
-                  },
-                ],
-              },
-            ],
-          }
-        : {}),
     };
-    const orderBy: Prisma.PropertyOrderByWithRelationInput =
-      input.sort === "price_asc"
-        ? { priceNpr: "asc" }
-        : input.sort === "price_desc"
-          ? { priceNpr: "desc" }
-          : { createdAt: input.sort === "oldest" ? "asc" : "desc" };
     return Promise.all([
       this.db.property.findMany({
         where,
-        orderBy: [orderBy, { id: "asc" }],
+        orderBy: propertySearchOrderBy(input),
         skip,
         take,
       }),

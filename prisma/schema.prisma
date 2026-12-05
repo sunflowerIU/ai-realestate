@@ -32,6 +32,7 @@ model User {
   clients Client[]
   properties Property[]
   tenantWebsite TenantWebsite?
+  inquiries Inquiry[]
   requirements BuyerRequirement[]
   activities Activity[]
   visits Visit[]
@@ -238,6 +239,22 @@ model TenantWebsite {
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
+}
+
+model Inquiry {
+  id String @id @default(uuid()) @db.Uuid
+  agentId String @db.Uuid
+  agent User @relation(fields: [agentId], references: [id], onDelete: Cascade)
+
+  name String
+  message String
+  email String?
+  phone String?
+  viewedAt DateTime?
+  createdAt DateTime @default(now())
+
+  @@index([agentId, viewedAt, createdAt])
+  @@index([agentId, createdAt])
 }
 
 enum RequirementStatus {

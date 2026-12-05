@@ -27,17 +27,28 @@ export class ImageUploadService {
     private readonly config: ConfigService<Environment, true>,
   ) {}
 
-  private folder(agentId: string, propertyId: string) {
-    return `/properties/${agentId}/${propertyId}`;
+  private folder(agentId: string, code: string | null) {
+    if (!code || !/^[A-Za-z0-9][A-Za-z0-9._-]*$/.test(code)) {
+      throw new AppError("VALIDATION_ERROR", "Set a property code using letters, numbers, dots, dashes, or underscores before uploading images", 400);
+    }
+    return `/properties/${agentId}/${code}`;
+  }
+
+  private logoFolder(agentId: string) {
+    return `/tenant-websites/${agentId}/logo`;
+  }
+
+  private imageUrl(filePath: string) {
+    const path = filePath.split("/").map(encodeURIComponent).join("/");
+    return `${this.config.get("IMAGEKIT_URL_ENDPOINT", { infer: true }).replace(/\/$/, "")}${path}`;
   }
 
   private present(image: PropertyImage) {
-    const path = image.objectKey.split("/").map(encodeURIComponent).join("/");
     return {
       id: image.id,
       fileName: image.objectKey.split("/").at(-1),
       objectKey: image.objectKey,
-      url: `${this.config.get("IMAGEKIT_URL_ENDPOINT", { infer: true }).replace(/\/$/, "")}${path}`,
+      url: this.imageUrl(image.objectKey),
       contentType: image.contentType,
       fileSizeBytes: image.fileSizeBytes?.toString() ?? null,
       position: image.position,
@@ -46,13 +57,26 @@ export class ImageUploadService {
   }
 
   private async requireProperty(agentId: string, propertyId: string) {
-    if (!(await this.repository.findProperty(agentId, propertyId))) {
+    const property = await this.repository.findProperty(agentId, propertyId);
+    if (!property) {
       throw new NotFoundError("Property not found");
     }
+    return property;
   }
 
   async createUploadAuth(agentId: string, propertyId: string) {
-    await this.requireProperty(agentId, propertyId);
+    const property = await this.requireProperty(agentId, propertyId);
+    return this.uploadAuth(this.folder(agentId, property.code));
+  }
+
+  async createLogoUploadAuth(agentId: string) {
+    if (!(await this.repository.findWebsite(agentId))) {
+      throw new NotFoundError("Website not found");
+    }
+    return this.uploadAuth(this.logoFolder(agentId));
+  }
+
+  private uploadAuth(folder: string) {
     const token = randomUUID();
     const expire = Math.floor(Date.now() / 1000) + 15 * 60;
     const signature = createHmac(
@@ -68,7 +92,7 @@ export class ImageUploadService {
       token,
       expire,
       signature,
-      folder: this.folder(agentId, propertyId),
+      folder,
       useUniqueFileName: true,
     };
   }
@@ -125,10 +149,10 @@ export class ImageUploadService {
   }
 
   async confirm(agentId: string, propertyId: string, fileId: string) {
-    await this.requireProperty(agentId, propertyId);
+    const property = await this.requireProperty(agentId, propertyId);
     const file = await this.getImageKitFile(fileId);
     if (
-      !file.filePath.startsWith(`${this.folder(agentId, propertyId)}/`) ||
+      !file.filePath.startsWith(`${this.folder(agentId, property.code)}/`) ||
       !file.filePath.split("/").at(-1)
     ) {
       throw new AppError(
@@ -161,6 +185,53 @@ export class ImageUploadService {
       }
       throw error;
     }
+  }
+
+  async replaceCover(agentId: string, propertyId: string, fileId: string) {
+    const property = await this.requireProperty(agentId, propertyId);
+    const file = await this.getImageKitFile(fileId);
+    if (
+      !file.filePath.startsWith(`${this.folder(agentId, property.code)}/`) ||
+      !file.filePath.split("/").at(-1)
+    ) {
+      throw new AppError("FORBIDDEN", "Image does not belong to this property", 403);
+    }
+    try {
+      const image = await this.repository.replaceCover(
+        agentId,
+        propertyId,
+        file.filePath,
+        file.mime,
+        BigInt(file.size),
+      );
+      if (!image) throw new NotFoundError("Property cover not found");
+      return this.present(image);
+    } catch (error) {
+      if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002") {
+        throw new ConflictError("Image already attached to this property");
+      }
+      throw error;
+    }
+  }
+
+  async confirmLogo(agentId: string, fileId: string) {
+    if (!(await this.repository.findWebsite(agentId))) {
+      throw new NotFoundError("Website not found");
+    }
+    const file = await this.getImageKitFile(fileId);
+    if (
+      !file.filePath.startsWith(`${this.logoFolder(agentId)}/`) ||
+      !file.filePath.split("/").at(-1)
+    ) {
+      throw new AppError("FORBIDDEN", "Image does not belong to this website", 403);
+    }
+    const logoUrl = this.imageUrl(file.filePath);
+    if (logoUrl.length > 2048) {
+      throw new AppError("VALIDATION_ERROR", "Logo URL is too long", 400);
+    }
+    const result = await this.repository.updateWebsiteLogo(agentId, logoUrl);
+    if (result.count !== 1) throw new NotFoundError("Website not found");
+    return { logoUrl };
   }
 
   async list(agentId: string, propertyId: string) {

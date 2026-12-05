@@ -138,21 +138,19 @@ export const updatePropertySchema = createPropertySchema
     "At least one field is required",
   );
 
-export const listPropertiesSchema = paginationQuerySchema
+export const propertySearchQuerySchema = paginationQuerySchema
   .extend({
     search: text(100).optional(),
     location: text(100).optional(),
     propertyType: propertyType.optional(),
     transactionType: transactionType.optional(),
     status: propertyStatus.optional(),
-    publishStatus: propertyPublishStatus.optional(),
     minPriceNpr: wholeNpr.optional(),
     maxPriceNpr: wholeNpr.optional(),
     minLandAreaSqM: decimal.optional(),
     maxLandAreaSqM: decimal.optional(),
     minBedrooms: z.coerce.number().int().min(0).max(100).optional(),
     minRoadAccessMeters: metersSchema.optional(),
-    ownerClientId: uuidSchema.optional(),
     sort: z
       .enum(["newest", "oldest", "price_asc", "price_desc"])
       .default("newest"),
@@ -173,6 +171,11 @@ export const listPropertiesSchema = paginationQuerySchema
     "Minimum land area must not exceed maximum land area",
   );
 
+export const listPropertiesSchema = propertySearchQuerySchema.safeExtend({
+  publishStatus: propertyPublishStatus.optional(),
+  ownerClientId: uuidSchema.optional(),
+});
+
 export const listArchivedPropertiesSchema = listPropertiesSchema.safeExtend({
   status: z.literal("ARCHIVED").optional(),
 });
@@ -180,6 +183,7 @@ export const listArchivedPropertiesSchema = listPropertiesSchema.safeExtend({
 export type CreatePropertyInput = z.infer<typeof createPropertySchema>;
 export type UpdatePropertyInput = z.infer<typeof updatePropertySchema>;
 export type ListPropertiesInput = z.infer<typeof listPropertiesSchema>;
+export type PropertySearchInput = z.infer<typeof propertySearchQuerySchema>;
 export type ListArchivedPropertiesInput = z.infer<
   typeof listArchivedPropertiesSchema
 >;

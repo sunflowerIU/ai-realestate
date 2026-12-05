@@ -83,7 +83,9 @@ An authenticated agent can attach up to five images to a property they own:
 
 1. Call `POST /api/v1/properties/:propertyId/images/upload-auth`. The response
    contains ImageKit's `uploadUrl`, `publicKey`, `token`, `expire`, `signature`,
-   and the required `folder` and `useUniqueFileName` upload options.
+   and the required `folder` and `useUniqueFileName` upload options. New uploads
+   use `/properties/{agent id}/{property code}/{fileName}`. A property needs
+   a code made of letters, numbers, dots, dashes, or underscores before upload.
 2. Upload the image directly from the browser to `uploadUrl` as multipart form
    data. Send the file as `file`, its name as `fileName`, and all the returned
    authentication and upload options. Keep the `fileId` from ImageKit's response.
@@ -95,6 +97,25 @@ An authenticated agent can attach up to five images to a property they own:
 `GET /api/v1/properties/:propertyId/images` lists the saved file names and CDN
 URLs in gallery order. The first image becomes the cover. All three endpoints
 require the agent's access token and ownership of the property.
+Existing images keep their saved paths if a property code changes; new uploads
+use the current code. Images uploaded under the earlier agent-ID/property-ID or
+email/code folders remain accessible without moving files.
+
+## Website logo uploads
+
+An authenticated agent can upload a logo after creating their tenant website:
+
+1. Call `POST /api/v1/tenant-website/logo/upload-auth` for ImageKit upload
+   credentials and the website-specific `folder`.
+2. Upload the image directly to ImageKit using the returned options, as with
+   property images. Keep the `fileId` from ImageKit's response.
+3. Call `POST /api/v1/tenant-website/logo` with
+   `{ "fileId": "<ImageKit fileId>" }`. The API verifies the file and its folder,
+   then saves its CDN URL to the website's `logoUrl` field. The response contains
+   `{ "logoUrl": "..." }`.
+
+The saved logo URL is included in the agent's website response and the public
+website response.
 
 ## Remaining backend work
 

@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { paginationQuerySchema } from "../../common/pagination/pagination.schema.js";
+import { propertySearchQuerySchema } from "../properties/properties.schema.js";
 
 const domain = z
   .string()
@@ -66,8 +66,11 @@ const publicLookup = z
   );
 
 export const publicTenantWebsiteQuerySchema = publicLookup;
-export const publicTenantPropertiesQuerySchema = paginationQuerySchema
-  .extend(publicLookup.shape)
+export const publicTenantPropertiesQuerySchema = propertySearchQuerySchema
+  .safeExtend({
+    ...publicLookup.shape,
+    status: propertySearchQuerySchema.shape.status.unwrap().exclude(["ARCHIVED"]).optional(),
+  })
   .strict()
   .refine(
     (input) =>
