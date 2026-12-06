@@ -117,6 +117,22 @@ An authenticated agent can upload a logo after creating their tenant website:
 The saved logo URL is included in the agent's website response and the public
 website response.
 
+## Website social links
+
+`POST /api/v1/tenant-website` and `PATCH /api/v1/tenant-website` accept optional
+`facebookUrl`, `tiktokUrl`, `instagramUrl`, `youtubeUrl`, `xUrl`, and
+`whatsappUrl` fields.
+Each must be an HTTPS URL when provided. Omit a field to leave it unchanged on
+update, or set it to `null` to remove a saved link. The links appear in the
+agent's website response and `GET /api/v1/public/tenant-website`.
+
+## Website footer and contact numbers
+
+The same create and update endpoints accept optional `footerText` (up to 1,000
+characters) and `phoneNumbers` (an array of up to three nonempty strings, each
+up to 40 characters). Set `footerText` to `null` or `phoneNumbers` to `[]` to
+clear them. Both fields appear in the agent's and public website responses.
+
 ## Remaining backend work
 
 The deterministic matching endpoint and the large Excel import pipeline are

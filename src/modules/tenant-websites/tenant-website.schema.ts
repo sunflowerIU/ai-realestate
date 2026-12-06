@@ -25,6 +25,12 @@ const subdomain = z
     (value) => !["admin", "api", "www"].includes(value),
     "This subdomain is reserved",
   );
+const socialUrl = z
+  .url()
+  .max(2048)
+  .refine((value) => value.startsWith("https://"), "Use an HTTPS URL")
+  .nullable()
+  .optional();
 const websiteFields = z
   .object({
     domain: domain.nullable().optional(),
@@ -42,6 +48,14 @@ const websiteFields = z
       .regex(/^#[0-9a-fA-F]{6}$/)
       .nullable()
       .optional(),
+    facebookUrl: socialUrl,
+    tiktokUrl: socialUrl,
+    instagramUrl: socialUrl,
+    youtubeUrl: socialUrl,
+    xUrl: socialUrl,
+    whatsappUrl: socialUrl,
+    footerText: z.string().trim().min(1).max(1000).nullable().optional(),
+    phoneNumbers: z.array(z.string().trim().min(1).max(40)).max(3).optional(),
   })
   .strict();
 
@@ -69,7 +83,10 @@ export const publicTenantWebsiteQuerySchema = publicLookup;
 export const publicTenantPropertiesQuerySchema = propertySearchQuerySchema
   .safeExtend({
     ...publicLookup.shape,
-    status: propertySearchQuerySchema.shape.status.unwrap().exclude(["ARCHIVED"]).optional(),
+    status: propertySearchQuerySchema.shape.status
+      .unwrap()
+      .exclude(["ARCHIVED"])
+      .optional(),
   })
   .strict()
   .refine(
