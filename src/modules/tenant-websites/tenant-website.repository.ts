@@ -1,8 +1,14 @@
 import { Injectable } from "@nestjs/common";
 import { DatabaseService } from "../../database/database.service.js";
 import type { Prisma } from "../../database/prisma-client.js";
-import { propertySearchOrderBy, propertySearchWhere } from "../properties/property-search.js";
-import type { PublicTenantPropertiesQuery, PublicTenantWebsiteQuery } from "./tenant-website.schema.js";
+import {
+  propertySearchOrderBy,
+  propertySearchWhere,
+} from "../properties/property-search.js";
+import type {
+  PublicTenantPropertiesQuery,
+  PublicTenantWebsiteQuery,
+} from "./tenant-website.schema.js";
 
 const publicPropertySelect = {
   id: true,
@@ -81,11 +87,24 @@ export class TenantWebsiteRepository {
         siteName: true,
         logoUrl: true,
         primaryColor: true,
+        facebookUrl: true,
+        tiktokUrl: true,
+        instagramUrl: true,
+        youtubeUrl: true,
+        xUrl: true,
+        whatsappUrl: true,
+        footerText: true,
+        phoneNumbers: true,
       },
     });
   }
 
-  listPublicProperties(tenantId: string, input: PublicTenantPropertiesQuery, skip: number, take: number) {
+  listPublicProperties(
+    tenantId: string,
+    input: PublicTenantPropertiesQuery,
+    skip: number,
+    take: number,
+  ) {
     const where: Prisma.PropertyWhereInput = {
       ...propertySearchWhere(input),
       agentId: tenantId,

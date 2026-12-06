@@ -31,12 +31,79 @@ test("website writes always use the authenticated tenant id", async () => {
   assert.equal(updateTenantWebsiteSchema.safeParse({ tenantId: "agent-b", domain: "b.example.com" }).success, false);
 });
 
+test("social links are optional, saved independently, and can be cleared", async () => {
+  const links = {
+    facebookUrl: "https://www.facebook.com/agency",
+    tiktokUrl: "https://www.tiktok.com/@agency",
+    instagramUrl: "https://www.instagram.com/agency",
+    youtubeUrl: "https://www.youtube.com/@agency",
+    xUrl: "https://x.com/agency",
+    whatsappUrl: "https://wa.me/9779800000000",
+  };
+  assert.equal(createTenantWebsiteSchema.safeParse({}).success, true);
+  assert.equal(createTenantWebsiteSchema.safeParse(links).success, true);
+  assert.equal(updateTenantWebsiteSchema.safeParse({ xUrl: null }).success, true);
+  assert.equal(updateTenantWebsiteSchema.safeParse({ facebookUrl: "http://facebook.com/agency" }).success, false);
+
+  let saved: Record<string, unknown> | null = null;
+  const repository = {
+    create: async (_tenantId: string, data: Record<string, unknown>) => {
+      saved = { ...data };
+      return saved;
+    },
+    findOwn: async () => saved,
+    updateOwn: async (_tenantId: string, data: Record<string, unknown>) => {
+      saved = { ...saved, ...data };
+      return { count: 1 };
+    },
+  } as unknown as TenantWebsiteRepository;
+  const service = new TenantWebsiteService(repository, {} as ConfigService<Environment, true>);
+  const created = await service.create("agent-a", createTenantWebsiteSchema.parse(links));
+  for (const [key, value] of Object.entries(links)) {
+    assert.equal(created[key as keyof typeof created], value);
+  }
+  const updated = await service.update("agent-a", updateTenantWebsiteSchema.parse({ xUrl: null }));
+  assert.equal(updated.xUrl, null);
+  assert.equal(updated.facebookUrl, links.facebookUrl);
+});
+
+test("footer text and up to three phone numbers can be saved and cleared", async () => {
+  const input = {
+    footerText: "Find your next home with us",
+    phoneNumbers: ["+977 9800000000", "01-5551234", "9800000001"],
+  };
+  assert.equal(createTenantWebsiteSchema.safeParse(input).success, true);
+  assert.equal(createTenantWebsiteSchema.safeParse({ phoneNumbers: [...input.phoneNumbers, "9800000002"] }).success, false);
+  assert.equal(createTenantWebsiteSchema.safeParse({ phoneNumbers: [" "] }).success, false);
+
+  let saved: Record<string, unknown> = {};
+  const repository = {
+    create: async (_tenantId: string, data: Record<string, unknown>) => {
+      saved = { ...data };
+      return saved;
+    },
+    findOwn: async () => saved,
+    updateOwn: async (_tenantId: string, data: Record<string, unknown>) => {
+      saved = { ...saved, ...data };
+      return { count: 1 };
+    },
+  } as unknown as TenantWebsiteRepository;
+  const service = new TenantWebsiteService(repository, {} as ConfigService<Environment, true>);
+  const created = await service.create("agent-a", createTenantWebsiteSchema.parse(input));
+  assert.equal(created.footerText, input.footerText);
+  assert.deepEqual(created.phoneNumbers, input.phoneNumbers);
+  const updated = await service.update("agent-a", updateTenantWebsiteSchema.parse({ footerText: null, phoneNumbers: [] }));
+  assert.equal(updated.footerText, null);
+  assert.deepEqual(updated.phoneNumbers, []);
+});
+
 test("public lookup requires a verified custom domain and published properties", async () => {
   let lookupWhere: Record<string, unknown> | undefined;
+  let lookupSelect: Record<string, unknown> | undefined;
   let propertyWhere: Record<string, unknown> | undefined;
   const repository = new TenantWebsiteRepository({
     tenantWebsite: {
-      findFirst: async ({ where }: { where: Record<string, unknown> }) => { lookupWhere = where; return null; },
+      findFirst: async ({ where, select }: { where: Record<string, unknown>; select: Record<string, unknown> }) => { lookupWhere = where; lookupSelect = select; return null; },
     },
     property: {
       findMany: async ({ where }: { where: Record<string, unknown> }) => { propertyWhere = where; return []; },
@@ -47,6 +114,11 @@ test("public lookup requires a verified custom domain and published properties",
   assert.equal(lookupWhere?.domain, "example.com");
   assert.deepEqual(lookupWhere?.domainVerifiedAt, { not: null });
   assert.equal(lookupWhere?.isEnabled, true);
+  for (const field of ["facebookUrl", "tiktokUrl", "instagramUrl", "youtubeUrl", "xUrl", "whatsappUrl"]) {
+    assert.equal(lookupSelect?.[field], true);
+  }
+  assert.equal(lookupSelect?.footerText, true);
+  assert.equal(lookupSelect?.phoneNumbers, true);
   await repository.listPublicProperties("agent-a", publicTenantPropertiesQuerySchema.parse({ subdomain: "agent-a" }), 0, 20);
   assert.deepEqual(propertyWhere, {
     agentId: "agent-a",

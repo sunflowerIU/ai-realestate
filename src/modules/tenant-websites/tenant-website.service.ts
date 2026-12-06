@@ -28,6 +28,14 @@ function websiteData(input: TenantWebsiteInput) {
     ...(input.primaryColor !== undefined
       ? { primaryColor: input.primaryColor }
       : {}),
+    ...(input.facebookUrl !== undefined ? { facebookUrl: input.facebookUrl } : {}),
+    ...(input.tiktokUrl !== undefined ? { tiktokUrl: input.tiktokUrl } : {}),
+    ...(input.instagramUrl !== undefined ? { instagramUrl: input.instagramUrl } : {}),
+    ...(input.youtubeUrl !== undefined ? { youtubeUrl: input.youtubeUrl } : {}),
+    ...(input.xUrl !== undefined ? { xUrl: input.xUrl } : {}),
+    ...(input.whatsappUrl !== undefined ? { whatsappUrl: input.whatsappUrl } : {}),
+    ...(input.footerText !== undefined ? { footerText: input.footerText } : {}),
+    ...(input.phoneNumbers !== undefined ? { phoneNumbers: input.phoneNumbers } : {}),
   };
 }
 

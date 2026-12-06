@@ -1,0 +1,3 @@
+ALTER TABLE "TenantWebsite"
+ADD COLUMN "footerText" TEXT,
+ADD COLUMN "phoneNumbers" TEXT[] NOT NULL DEFAULT ARRAY[]::TEXT[];

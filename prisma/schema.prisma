@@ -236,6 +236,14 @@ model TenantWebsite {
   siteName String?
   logoUrl String?
   primaryColor String?
+  facebookUrl String?
+  tiktokUrl String?
+  instagramUrl String?
+  youtubeUrl String?
+  xUrl String?
+  whatsappUrl String?
+  footerText String?
+  phoneNumbers String[] @default([])
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
