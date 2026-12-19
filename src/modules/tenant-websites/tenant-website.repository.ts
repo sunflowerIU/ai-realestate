@@ -1,6 +1,7 @@
 import { Injectable } from "@nestjs/common";
 import { DatabaseService } from "../../database/database.service.js";
 import type { Prisma } from "../../database/prisma-client.js";
+import { uuidSchema } from "../../common/pipes/uuid.schema.js";
 import {
   propertySearchOrderBy,
   propertySearchWhere,
@@ -12,6 +13,7 @@ import type {
 
 const publicPropertySelect = {
   id: true,
+  slug: true,
   code: true,
   title: true,
   propertyType: true,
@@ -123,10 +125,12 @@ export class TenantWebsiteRepository {
     ]);
   }
 
-  getPublicProperty(tenantId: string, id: string) {
+  getPublicProperty(tenantId: string, identifier: string) {
     return this.db.property.findFirst({
       where: {
-        id,
+        ...(uuidSchema.safeParse(identifier).success
+          ? { id: identifier }
+          : { slug: identifier }),
         agentId: tenantId,
         publishStatus: "PUBLISHED",
         status: { not: "ARCHIVED" },

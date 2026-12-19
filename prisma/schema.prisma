@@ -157,12 +157,14 @@ model Property {
   ownerClientId String? @db.Uuid
   owner Client? @relation("PropertyOwner", fields: [ownerClientId, agentId], references: [id, agentId], onDelete: Restrict)
   clientName String?
+  
 
   latitude  Decimal? @db.Decimal(9, 6)
   longitude Decimal? @db.Decimal(10, 6)
 
 
-  code String? @unique
+  code String @unique
+  slug String
   title String
   propertyType PropertyType
   transactionType TransactionType
@@ -197,6 +199,7 @@ model Property {
   @@index([agentId, priceNpr])
   @@index([agentId, district, municipality])
   @@index([agentId, ownerClientId])
+  @@unique([agentId, slug])
   @@unique([id, agentId])
 }
 
