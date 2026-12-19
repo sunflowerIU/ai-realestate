@@ -169,10 +169,12 @@ test("public property filters preserve visibility and paginate filtered results"
 
 test("public property detail is scoped to published properties of the selected agent", async () => {
   let where: Record<string, unknown> | undefined;
+  let select: Record<string, unknown> | undefined;
   const repository = new TenantWebsiteRepository({
     property: {
-      findFirst: async (args: { where: Record<string, unknown> }) => {
+      findFirst: async (args: { where: Record<string, unknown>; select: Record<string, unknown> }) => {
         where = args.where;
+        select = args.select;
         return null;
       },
     },
@@ -184,6 +186,14 @@ test("public property detail is scoped to published properties of the selected a
     publishStatus: "PUBLISHED",
     status: { not: "ARCHIVED" },
   });
+  await repository.getPublicProperty("agent-a", "two-bedroom-house-00000000-0000-4000-8000-000000000001");
+  assert.deepEqual(where, {
+    slug: "two-bedroom-house-00000000-0000-4000-8000-000000000001",
+    agentId: "agent-a",
+    publishStatus: "PUBLISHED",
+    status: { not: "ARCHIVED" },
+  });
+  assert.equal(select?.slug, true);
 });
 
 test("public property detail returns only the selected website's published image URLs", async () => {

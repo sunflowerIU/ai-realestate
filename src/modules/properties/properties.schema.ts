@@ -59,7 +59,7 @@ function compareDecimals(left: string, right: string): number {
 
 export const createPropertySchema = z
   .object({
-    code: nullableText(50),
+    code: text(50),
     title: text(200),
     propertyType,
     transactionType,

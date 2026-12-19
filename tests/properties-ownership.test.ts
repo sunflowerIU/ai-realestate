@@ -5,6 +5,7 @@ import { PropertiesService } from "../src/modules/properties/properties.service.
 import { createPropertySchema, listArchivedPropertiesSchema, listPropertiesSchema, updatePropertySchema } from "../src/modules/properties/properties.schema.js";
 import type { DatabaseService } from "../src/database/database.service.js";
 import type { ClientsService } from "../src/modules/clients/clients.service.js";
+import { propertySlug } from "../src/modules/properties/property-slug.js";
 
 test("property repository scopes reads, lists, and mutations to agent", async () => {
   const calls: Array<{ operation: string; where: { agentId: string; id?: string; status?: unknown } }> = [];
@@ -40,13 +41,37 @@ test("property repository scopes reads, lists, and mutations to agent", async ()
 
 test("property creation rejects supplied agent and foreign owner", async () => {
   assert.equal(createPropertySchema.safeParse({ title: "House", propertyType: "HOUSE", transactionType: "SALE", agentId: "agent-b" }).success, false);
+  assert.equal(createPropertySchema.safeParse({ title: "House", propertyType: "HOUSE", transactionType: "SALE", clientName: "Owner" }).success, false);
   let created = false;
   const repository = { create: async () => { created = true; } } as unknown as PropertiesRepository;
   const clients = { get: async () => { throw Object.assign(new Error("Client not found"), { statusCode: 404 }); } } as unknown as ClientsService;
   const service = new PropertiesService(repository, clients);
-  const input = createPropertySchema.parse({ title: "House", propertyType: "HOUSE", transactionType: "SALE", ownerClientId: "00000000-0000-4000-8000-000000000001", latitude: 27.7, longitude: 85.3 });
+  const input = createPropertySchema.parse({ code: "p1", title: "House", propertyType: "HOUSE", transactionType: "SALE", ownerClientId: "00000000-0000-4000-8000-000000000001", latitude: 27.7, longitude: 85.3 });
   await assert.rejects(service.create("agent-a", input), { statusCode: 404 });
   assert.equal(created, false);
+});
+
+test("property creation assigns a slug from the title and required code", async () => {
+  let created: Record<string, unknown> | undefined;
+  const repository = {
+    create: async (data: Record<string, unknown>) => {
+      created = data;
+      return data;
+    },
+  } as unknown as PropertiesRepository;
+  const service = new PropertiesService(repository, {} as ClientsService);
+  const input = createPropertySchema.parse({
+    title: "Two Bedroom House, Lalitpur!",
+    code: "p42",
+    propertyType: "HOUSE",
+    transactionType: "SALE",
+    clientName: "Owner",
+  });
+  const result = await service.create("agent-a", input);
+  assert.equal(created?.slug, "two-bedroom-house-lalitpur-p42");
+  assert.equal(result.slug, created?.slug);
+  assert.equal(propertySlug("घर", "p42"), "property-p42");
+  assert.equal(propertySlug("House", "!"), "house-21");
 });
 
 test("property client name persists on create and update and is returned by get", async () => {
@@ -65,6 +90,7 @@ test("property client name persists on create and update and is returned by get"
   const service = new PropertiesService(repository, {} as ClientsService);
 
   const created = await service.create("agent-a", createPropertySchema.parse({
+    code: "p2",
     title: "House",
     propertyType: "HOUSE",
     transactionType: "SALE",
@@ -78,6 +104,23 @@ test("property client name persists on create and update and is returned by get"
 
   await service.update("agent-a", "property-a", updatePropertySchema.parse({ clientName: null }));
   assert.equal((await service.get("agent-a", "property-a")).clientName, null);
+});
+
+test("changing a property code updates its slug; changing only the title does not", async () => {
+  const updates: Record<string, unknown>[] = [];
+  const repository = {
+    findOne: async () => ({ title: "Old House", code: "p10" }),
+    update: async (_agentId: string, _id: string, data: Record<string, unknown>) => {
+      updates.push(data);
+      return { count: 1 };
+    },
+  } as unknown as PropertiesRepository;
+  const service = new PropertiesService(repository, {} as ClientsService);
+  await service.update("agent-a", "property-a", updatePropertySchema.parse({ title: "New House" }));
+  assert.equal(updates[0]?.slug, undefined);
+  await service.update("agent-a", "property-a", updatePropertySchema.parse({ code: "p11", title: "New House" }));
+  assert.equal(updates[1]?.slug, "new-house-p11");
+  assert.equal(updatePropertySchema.safeParse({ code: null }).success, false);
 });
 
 test("property updates accept flat land area fields and keep the stored area in sync", async () => {

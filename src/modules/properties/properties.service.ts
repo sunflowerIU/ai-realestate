@@ -10,6 +10,7 @@ import { toPagination } from "../../common/pagination/pagination.schema.js";
 import { Prisma, type Property } from "../../database/prisma-client.js";
 import { ClientsService } from "../clients/clients.service.js";
 import { PropertiesRepository } from "./properties.repository.js";
+import { propertySlug } from "./property-slug.js";
 import type {
   CreatePropertyInput,
   ListPropertiesInput,
@@ -50,13 +51,14 @@ export class PropertiesService {
       const property = await this.properties.create({
         agentId,
         title: input.title,
+        slug: propertySlug(input.title, input.code),
         propertyType: input.propertyType,
         transactionType: input.transactionType,
         status: input.status ?? "ACTIVE",
         publishStatus: input.publishStatus ?? "UNPUBLISHED",
         latitude: input.latitude ?? null,
         longitude: input.longitude ?? null,
-        code: input.code ?? null,
+        code: input.code,
         ownerClientId: input.ownerClientId ?? null,
         clientName: input.clientName ?? null,
         province: input.province ?? null,
@@ -126,6 +128,11 @@ export class PropertiesService {
   async update(agentId: string, id: string, input: UpdatePropertyInput) {
     await this.checkOwner(agentId, input.ownerClientId);
     try {
+      const existing = input.code !== undefined
+        ? await this.properties.findOne(agentId, id)
+        : null;
+      if (input.code !== undefined && !existing)
+        throw new NotFoundError("Property not found");
       const landArea =
         input.landAreaValue !== undefined
           ? input.landAreaValue === null
@@ -134,6 +141,9 @@ export class PropertiesService {
           : input.landArea;
       const data: Prisma.PropertyUpdateManyMutationInput = {
         ...(input.code !== undefined ? { code: input.code } : {}),
+        ...(existing && input.code !== existing.code
+          ? { slug: propertySlug(input.title ?? existing.title, input.code!) }
+          : {}),
         ...(input.title !== undefined ? { title: input.title } : {}),
         ...(input.propertyType !== undefined
           ? { propertyType: input.propertyType }
@@ -214,7 +224,7 @@ export class PropertiesService {
     }
     if (error instanceof Prisma.PrismaClientKnownRequestError) {
       if (error.code === "P2002")
-        throw new ConflictError("Property code already exists");
+        throw new ConflictError("Property code or slug already exists");
       if (error.code === "P2003")
         throw new NotFoundError("Property owner not found");
     }

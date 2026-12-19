@@ -13,6 +13,7 @@ import {
 } from "@nestjs/common";
 import { ZodValidationPipe } from "../../common/pipes/zod-validation.pipe.js";
 import { uuidSchema } from "../../common/pipes/uuid.schema.js";
+import { z } from "zod";
 import { CurrentUser } from "../auth/decorators/current-user.decorator.js";
 import { Public } from "../auth/decorators/public.decorator.js";
 import { Roles } from "../auth/decorators/roles.decorator.js";
@@ -95,7 +96,13 @@ export class PublicTenantWebsiteController {
   @Public()
   @Get("properties/:id")
   getProperty(
-    @Param("id", new ZodValidationPipe(uuidSchema)) id: string,
+    @Param(
+      "id",
+      new ZodValidationPipe(
+        z.union([uuidSchema, z.string().regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/)]),
+      ),
+    )
+    id: string,
     @Query(new ZodValidationPipe(publicTenantWebsiteQuerySchema))
     input: PublicTenantWebsiteQuery,
   ) {
