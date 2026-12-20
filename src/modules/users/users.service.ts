@@ -14,6 +14,10 @@ export class UsersService {
     return this.usersRepository.findById(id);
   }
 
+  changeAgentPassword(id: string, currentHash: string, newHash: string) {
+    return this.usersRepository.changeAgentPassword(id, currentHash, newHash);
+  }
+
   create(data: {
     email: string;
     name: string;

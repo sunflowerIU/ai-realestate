@@ -3,6 +3,7 @@ import {
   Controller,
   Get,
   Param,
+  Patch,
   Post,
   Query,
   UseGuards,
@@ -24,6 +25,10 @@ import {
   topUpCreditsSchema,
   type TopUpCreditsInput,
 } from "./schemas/top-up-credits.schema.js";
+import {
+  updateAgentSchema,
+  type UpdateAgentInput,
+} from "./schemas/update-agent.schema.js";
 
 @Controller("admin/agents")
 @UseGuards(RolesGuard)
@@ -51,6 +56,14 @@ export class AdminAgentController {
   @Get(":id")
   getAgent(@Param("id", new ZodValidationPipe(uuidSchema)) id: string) {
     return this.adminAgentsService.getAgent(id);
+  }
+
+  @Patch(":id")
+  updateAgent(
+    @Param("id", new ZodValidationPipe(uuidSchema)) id: string,
+    @Body(new ZodValidationPipe(updateAgentSchema)) input: UpdateAgentInput,
+  ) {
+    return this.adminAgentsService.updateAgent(id, input);
   }
 
   //

@@ -9,12 +9,14 @@ import { AppError } from "../../../common/errors/app-error.js";
 import { ErrorCode } from "../../../common/errors/error-code.js";
 import type { AccessTokenPayload } from "../types/access-token-payload.js";
 import { IS_PUBLIC_KEY } from "../decorators/public.decorator.js";
+import { RefreshSessionRepository } from "../refresh-session-repository.js";
 
 @Injectable()
 export class AuthGuard implements CanActivate {
   constructor(
     private readonly jwtService: JwtService,
     private readonly reflector: Reflector,
+    private readonly sessions: RefreshSessionRepository,
   ) {}
 
   //
@@ -42,6 +44,16 @@ export class AuthGuard implements CanActivate {
         await this.jwtService.verifyAsync<AccessTokenPayload>(token);
 
       if (!payload.sub || !payload.sessionId || !payload.role) {
+        throw this.unauthorized();
+      }
+
+      const session = await this.sessions.findById(payload.sessionId);
+      if (
+        !session ||
+        session.userId !== payload.sub ||
+        session.revokedAt ||
+        session.expiresAt <= new Date()
+      ) {
         throw this.unauthorized();
       }
 
