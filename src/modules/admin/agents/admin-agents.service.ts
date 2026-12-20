@@ -10,6 +10,7 @@ import { CreditService } from "../../credits/credit.service.js";
 import type { CreateAgentInput } from "./schemas/create-agent.schema.js";
 import type { ListAgentsInput } from "./schemas/list-agents.schema.js";
 import type { TopUpCreditsInput } from "./schemas/top-up-credits.schema.js";
+import type { UpdateAgentInput } from "./schemas/update-agent.schema.js";
 
 @Injectable()
 export class AdminAgentService {
@@ -89,6 +90,32 @@ export class AdminAgentService {
     const agent = await this.usersRepository.findAgent(id);
     if (!agent) throw new AppError(ErrorCode.NOT_FOUND, "Agent not found", 404);
     return agent;
+  }
+
+  async updateAgent(id: string, input: UpdateAgentInput) {
+    const email = input.email?.trim().toLowerCase();
+    const passwordHash = input.password === undefined
+      ? undefined
+      : await this.passwordService.hash(input.password);
+
+    try {
+      return await this.usersRepository.updateAgentCredentials(id, {
+        ...(email !== undefined ? { email } : {}),
+        ...(passwordHash !== undefined ? { passwordHash } : {}),
+      });
+    } catch (error) {
+      if (
+        error instanceof Prisma.PrismaClientKnownRequestError &&
+        error.code === "P2002"
+      ) {
+        throw new AppError(
+          ErrorCode.CONFLICT,
+          "An account with this email already exists",
+          409,
+        );
+      }
+      throw error;
+    }
   }
 
   //

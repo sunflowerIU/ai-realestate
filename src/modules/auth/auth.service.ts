@@ -13,6 +13,7 @@ import type { StringValue } from "ms";
 import type { RefreshInput } from "./schemas/refresh.schema.js";
 import type { LogoutInput } from "./schemas/logout.schema.js";
 import type { USER_ROLE } from "../users/types/user.types.js";
+import type { ChangePasswordInput } from "./schemas/change-password.schema.js";
 
 @Injectable()
 export class AuthService {
@@ -78,6 +79,31 @@ export class AuthService {
       throw new AppError(ErrorCode.UNAUTHORIZED, "Unauthorized", 401);
     }
     return this.tosafeUser(user);
+  }
+
+  async changePassword(userId: string, input: ChangePasswordInput): Promise<void> {
+    const user = await this.usersService.findById(userId);
+    if (!user || user.status !== "ACTIVE" || user.role !== "AGENT") {
+      throw new AppError(ErrorCode.UNAUTHORIZED, "Unauthorized", 401);
+    }
+
+    const matches = await this.passwordService.verify(
+      user.passwordHash,
+      input.currentPassword,
+    );
+    if (!matches) {
+      throw new AppError(ErrorCode.UNAUTHORIZED, "Current password is incorrect", 401);
+    }
+
+    const newHash = await this.passwordService.hash(input.newPassword);
+    const updated = await this.usersService.changeAgentPassword(
+      userId,
+      user.passwordHash,
+      newHash,
+    );
+    if (!updated) {
+      throw new AppError(ErrorCode.CONFLICT, "Password changed; please sign in again", 409);
+    }
   }
 
   //

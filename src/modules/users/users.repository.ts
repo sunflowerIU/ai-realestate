@@ -22,6 +22,22 @@ export class UsersRepository {
     });
   }
 
+  async changeAgentPassword(id: string, currentHash: string, newHash: string) {
+    return this.db.transaction(async (tx) => {
+      const updated = await tx.user.updateMany({
+        where: { id, role: "AGENT", status: "ACTIVE", passwordHash: currentHash },
+        data: { passwordHash: newHash },
+      });
+      if (updated.count !== 1) return false;
+
+      await tx.refreshSession.updateMany({
+        where: { userId: id, revokedAt: null },
+        data: { revokedAt: new Date() },
+      });
+      return true;
+    });
+  }
+
   //
   create(data: {
     email: string;
@@ -109,6 +125,37 @@ export class UsersRepository {
         createdAt: true,
         updatedAt: true,
       },
+    });
+  }
+
+  async updateAgentCredentials(
+    id: string,
+    data: { email?: string; passwordHash?: string },
+  ) {
+    return this.db.transaction(async (tx) => {
+      const updated = await tx.user.updateMany({
+        where: { id, role: "AGENT" },
+        data,
+      });
+      if (updated.count !== 1) throw new NotFoundError("Agent not found");
+
+      await tx.refreshSession.updateMany({
+        where: { userId: id, revokedAt: null },
+        data: { revokedAt: new Date() },
+      });
+
+      return tx.user.findUniqueOrThrow({
+        where: { id },
+        select: {
+          id: true,
+          name: true,
+          email: true,
+          role: true,
+          status: true,
+          createdAt: true,
+          updatedAt: true,
+        },
+      });
     });
   }
 

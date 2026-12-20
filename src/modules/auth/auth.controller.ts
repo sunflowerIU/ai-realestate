@@ -14,6 +14,7 @@ import { logoutSchema, type LogoutInput } from "./schemas/logout.schema.js";
 import { CurrentUser } from "./decorators/current-user.decorator.js";
 import type { AuthenticatedUser } from "./types/authenticated-user.js";
 import { Public } from "./decorators/public.decorator.js";
+import { changePasswordSchema, type ChangePasswordInput } from "./schemas/change-password.schema.js";
 
 @Controller({ path: "auth", version: "1" })
 export class AuthController {
@@ -49,5 +50,14 @@ export class AuthController {
   @Get("me")
   me(@CurrentUser() auth: AuthenticatedUser) {
     return this.authService.getCurrentUser(auth.userId);
+  }
+
+  @Post("change-password")
+  @HttpCode(HttpStatus.NO_CONTENT)
+  async changePassword(
+    @CurrentUser() auth: AuthenticatedUser,
+    @Body(new ZodValidationPipe(changePasswordSchema)) input: ChangePasswordInput,
+  ): Promise<void> {
+    await this.authService.changePassword(auth.userId, input);
   }
 }

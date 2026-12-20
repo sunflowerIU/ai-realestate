@@ -48,8 +48,14 @@ There is no public registration endpoint. Create the first platform admin with
 `PLATFORM_ADMIN_EMAIL`, and `PLATFORM_ADMIN_PASSWORD` in the environment.
 An authenticated platform admin can create and manage agents at
 `/api/v1/admin/agents`. Agent status changes revoke refresh sessions in the
-same database transaction. Existing access tokens expire according to
-`JWT_ACCESS_TTL`.
+same database transaction. Revoked sessions cannot use their access tokens.
+
+Agents can change their own password with `POST /api/v1/auth/change-password`
+using their bearer token and a JSON body such as
+`{ "currentPassword": "old password", "newPassword": "new password" }`.
+The new password must be 8–128 characters. A successful request returns 204
+and revokes all sessions, so the agent must sign in again. An incorrect current
+password returns 401 without changing the password.
 
 Authenticated agents can create, list, search, read, update, and delete their
 own clients at `/api/v1/clients`. Client ownership always comes from the access
